@@ -1,0 +1,5 @@
+# local tool settings and build output
+.claude/
+dist/
+node_modules/
+*.log

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DRIVER LEGENDZ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Racing+Sans+One&family=Saira:ital,wght@0,400;0,600;0,700;0,800;1,600;1,800;1,900&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="speedlines"></canvas>
+<div id="edgeglow"></div>
+<div id="flash"></div>
+
+<div id="ui">
+  <!-- LOADING -->
+  <section id="s-loading" class="screen active">
+    <div class="logo big"><span class="l1">Driver</span><span class="l2">LEGENDZ</span></div>
+    <div class="loadbar"><div id="loadfill"></div></div>
+    <div id="loadtext" class="dim">Building the city…</div>
+    <button id="btn-start" class="btn primary big hidden"><i data-ic="play"></i>TAP TO START</button>
+  </section>
+
+  <!-- LOGIN -->
+  <section id="s-login" class="screen">
+    <div class="login-wrap">
+      <div class="logo big login-logo"><span class="l1">Driver</span><span class="l2">LEGENDZ</span></div>
+      <div class="panel login-panel">
+        <div class="seg login-tabs" id="lg-tabs"><button data-v="login" class="on">LOG IN</button><button data-v="new">NEW PLAYER</button></div>
+        <div class="lg-google">
+          <div id="lg-google-btn"></div>
+          <button type="button" class="gbtn" id="lg-google-fallback"><span class="glogo">G</span>Sign in with Google</button>
+          <div class="lg-or"><span>or use a player name</span></div>
+        </div>
+        <div id="lg-players" class="lg-players"></div>
+        <form id="lg-form" autocomplete="off">
+          <label>Player name<input id="lg-name" maxlength="40" spellcheck="false" /></label>
+          <label>Password<input id="lg-pass" type="password" /></label>
+          <label id="lg-pass2-row" class="hidden">Confirm password<input id="lg-pass2" type="password" /></label>
+          <label class="lg-remember"><input type="checkbox" id="lg-remember" checked /> Keep me logged in on this computer</label>
+          <div id="lg-error" class="lg-error"></div>
+          <button class="btn primary big" id="lg-submit" type="submit">LOG IN</button>
+        </form>
+        <div class="dim lg-note" id="lg-note">Progress is saved to your player on this computer.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN MENU -->
+  <section id="s-menu" class="screen">
+    <div class="topbar">
+      <div class="tb-left">
+        <button class="ibtn" data-go="settings" title="Settings"><i data-ic="menu"></i></button>
+        <button class="ibtn" id="m-player" title="Switch player"><i data-ic="user"></i><span id="m-playername">PLAYER</span></button>
+      </div>
+      <div class="wallet">
+        <div class="chip money"><i data-ic="cash"></i><span id="m-credits" class="credits-val">0</span></div>
+        <div class="chip gems" title="Blueprints"><i data-ic="gem"></i><span class="bp-val">0</span></div>
+      </div>
+    </div>
+    <div class="menu-side">
+      <div class="logo menu-logo"><span class="l1">Driver</span><span class="l2">LEGENDZ</span></div>
+      <nav class="menu-list">
+        <button class="mitem hot" id="btn-play"><i data-ic="play"></i><span>PLAY<small id="play-sub">Career</small></span></button>
+        <button class="mitem" data-go="garage"><i data-ic="car"></i><span>GARAGE</span></button>
+        <button class="mitem" data-go="career"><i data-ic="trophy"></i><span>CAREER</span></button>
+        <button class="mitem" data-go="quick"><i data-ic="flag"></i><span>QUICK RACE</span></button>
+        <button class="mitem" data-go="timetrial"><i data-ic="clock"></i><span>TIME TRIAL</span></button>
+        <div class="mdiv"></div>
+        <button class="mitem sm" data-go="settings"><i data-ic="gear"></i><span>SETTINGS</span></button>
+        <button class="mitem sm" id="m-quit"><i data-ic="power"></i><span>QUIT</span></button>
+      </nav>
+    </div>
+    <button class="menu-car panel" data-go="garage">
+      <div class="badge" id="m-class">D</div>
+      <div>
+        <div class="car-sub" id="m-carsub">Rally Sedan · Rating 1500</div>
+        <div class="car-name" id="m-carname">KAZE EVR</div>
+      </div>
+    </button>
+  </section>
+
+  <!-- GARAGE -->
+  <section id="s-garage" class="screen">
+    <div class="topbar">
+      <div class="tb-left"><button class="ibtn" data-back title="Back"><i data-ic="back"></i></button><div class="title">GARAGE</div></div>
+      <div class="wallet">
+        <div class="chip money"><i data-ic="cash"></i><span class="credits-val">0</span></div>
+        <div class="chip gems" title="Blueprints"><i data-ic="gem"></i><span class="bp-val">0</span></div>
+      </div>
+    </div>
+    <div class="g-list panel" id="g-list"></div>
+    <div class="g-info panel">
+      <div class="car-sub" id="g-sub">-</div>
+      <div class="car-name" id="g-name">-</div>
+      <div class="g-rate"><div class="badge" id="g-class">D</div><b id="g-rating">0</b><small>RATING</small></div>
+      <div id="g-stats"></div>
+      <div id="g-paint" class="hidden">
+        <div class="ptitle">PAINT</div>
+        <div id="g-swatches" class="swatches"></div>
+        <label class="picker">Custom colour <input type="color" id="g-color" /></label>
+        <div class="ptitle">LIVERY</div>
+        <div id="g-liveries" class="liveries"></div>
+      </div>
+      <div id="g-lockinfo" class="lockinfo hidden"></div>
+    </div>
+    <div class="g-actions">
+      <button class="btn primary big" id="g-action"><i data-ic="check"></i><span>EQUIPPED</span></button>
+      <button class="btn big" id="g-tab-paint"><i data-ic="brush"></i><span>CUSTOMIZE</span></button>
+      <button class="btn big" id="g-tab-up"><i data-ic="upgrade"></i><span>UPGRADE</span></button>
+    </div>
+  </section>
+
+  <!-- CAREER -->
+  <section id="s-career" class="screen">
+    <div class="topbar">
+      <div class="tb-left"><button class="ibtn" data-back title="Back"><i data-ic="back"></i></button><div class="title">CAREER</div></div>
+      <div class="wallet">
+        <div class="chip money"><i data-ic="cash"></i><span class="credits-val">0</span></div>
+        <div class="chip gems" title="Blueprints"><i data-ic="gem"></i><span class="bp-val">0</span></div>
+      </div>
+    </div>
+    <div id="c-events" class="events"></div>
+  </section>
+
+  <!-- QUICK RACE / TIME TRIAL SETUP -->
+  <section id="s-quick" class="screen">
+    <div class="topbar">
+      <div class="tb-left"><button class="ibtn" data-back title="Back"><i data-ic="back"></i></button><div class="title" id="q-title">QUICK RACE</div></div>
+      <div class="wallet">
+        <div class="chip money"><i data-ic="cash"></i><span class="credits-val">0</span></div>
+        <div class="chip gems" title="Blueprints"><i data-ic="gem"></i><span class="bp-val">0</span></div>
+      </div>
+    </div>
+    <div class="quick-wrap">
+      <div id="q-tracks" class="tracks"></div>
+      <div class="panel q-opts">
+        <div class="ptitle">LAPS</div>
+        <div class="seg" id="q-laps"><button data-v="1">1</button><button data-v="2" class="on">2</button><button data-v="3">3</button></div>
+        <div class="ptitle" id="q-difflabel">DIFFICULTY</div>
+        <div class="seg" id="q-diff"><button data-v="0.82">EASY</button><button data-v="0.9" class="on">PRO</button><button data-v="0.98">LEGEND</button></div>
+        <button class="btn primary big" id="q-go"><span>CONTINUE</span><i data-ic="next"></i></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRE-RACE -->
+  <section id="s-prerace" class="screen">
+    <div class="topbar">
+      <div class="tb-left"><button class="ibtn" data-back title="Back"><i data-ic="back"></i></button><div class="title" id="p-title">EVENT</div></div>
+      <div></div>
+    </div>
+    <div class="pre-wrap">
+      <div class="panel pre-track">
+        <div class="ptitle" id="p-mode">RACE</div>
+        <div class="pre-name" id="p-trackname">-</div>
+        <canvas id="p-map" width="420" height="300"></canvas>
+        <div class="pre-info" id="p-info"></div>
+      </div>
+      <div class="panel pre-grid">
+        <div class="ptitle">STARTING GRID</div>
+        <div id="p-grid"></div>
+      </div>
+    </div>
+    <button class="btn primary huge" id="p-start"><i data-ic="play"></i><span>START</span></button>
+  </section>
+
+  <!-- HUD -->
+  <section id="s-hud" class="screen hud">
+    <div class="hud-tl panel">
+      <div class="hud-btns">
+        <button class="ibtn" id="h-pause" title="Pause (Esc)"><i data-ic="pause"></i></button>
+        <button class="ibtn" id="h-cam" title="Camera (C)"><i data-ic="camera"></i></button>
+      </div>
+      <div class="hrow"><span>LAP</span><b id="h-lap">1/2</b></div>
+      <div class="hrow"><span>TIME</span><b id="h-time">0:00.00</b></div>
+      <div class="hrow"><span>BEST</span><b id="h-best">--:--.--</b></div>
+      <div class="hrow tt hidden" id="h-target-row"><span>TARGET</span><b id="h-target"></b></div>
+    </div>
+    <div class="hud-tc">
+      <div class="score"><span id="h-score">0</span><small id="h-mult">x1</small></div>
+    </div>
+    <div class="hud-tr">
+      <div class="pos panel"><small>POSITION</small><div><b id="h-pos">1</b><span id="h-posof">/6</span></div></div>
+      <canvas id="h-map" width="220" height="220"></canvas>
+    </div>
+    <div id="callouts"></div>
+    <div id="countdown"></div>
+    <div class="hud-br">
+      <div class="nitro">
+        <div class="nos-bottle"><i data-ic="nos"></i></div>
+        <div class="nitro-col">
+          <div class="nitro-label" id="h-nitrolabel">NITRO</div>
+          <div class="nitro-track" id="h-nitrotrack">
+            <div class="nitro-fill" id="h-nitro"></div>
+            <div class="nitro-window" id="h-window"></div>
+            <div class="nitro-cursor" id="h-cursor"></div>
+            <div class="nitro-segs"><i></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="gauge">
+        <canvas id="h-gauge" width="260" height="260"></canvas>
+        <div class="gauge-read"><b id="h-speed">0</b><small>KM/H</small></div>
+        <div class="gear" id="h-gear">1</div>
+      </div>
+    </div>
+    <div class="touch" id="touch">
+      <button class="tbtn" id="t-left" aria-label="Steer left"><i data-ic="left"></i></button>
+      <button class="tbtn" id="t-right" aria-label="Steer right"><i data-ic="right"></i></button>
+      <button class="tbtn round" id="t-brake" aria-label="Brake / drift"><i data-ic="brake"></i></button>
+      <button class="tbtn round nos" id="t-nitro" aria-label="Nitro"><i data-ic="nos"></i></button>
+    </div>
+    <div class="hud-bl dim" id="h-hint">HOLD SPACE = nitro (re-tap in purple window = PERFECT, double-tap = SHOCKWAVE) · S drift · C camera · Esc pause</div>
+  </section>
+
+  <!-- PAUSE -->
+  <section id="s-pause" class="screen overlay">
+    <div class="modal">
+      <div class="title">PAUSED</div>
+      <button class="btn primary big" id="pa-resume"><i data-ic="play"></i>RESUME</button>
+      <button class="btn big" id="pa-restart"><i data-ic="restart"></i>RESTART</button>
+      <button class="btn big" id="pa-settings"><i data-ic="gear"></i>SETTINGS</button>
+      <button class="btn big" id="pa-quit"><i data-ic="back"></i>QUIT TO MENU</button>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="s-results" class="screen">
+    <div class="topbar"><div class="tb-left"><div class="title" id="r-title">RESULTS</div></div><div></div></div>
+    <div class="res-wrap">
+      <div class="panel res-podium"><div id="r-big" class="res-big">1ST</div><div id="r-list"></div></div>
+      <div class="panel res-stats">
+        <div class="ptitle">YOUR RACE</div>
+        <div id="r-stats"></div>
+        <div class="ptitle">REWARDS</div>
+        <div class="res-credits"><i data-ic="cash"></i><b id="r-credits">0</b></div>
+        <div id="r-rewards"></div>
+      </div>
+    </div>
+    <div class="res-btns">
+      <button class="btn big" id="r-menu"><i data-ic="home"></i>MENU</button>
+      <button class="btn big" id="r-retry"><i data-ic="restart"></i>RETRY</button>
+      <button class="btn primary huge" id="r-next"><span>NEXT</span><i data-ic="next"></i></button>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="s-settings" class="screen overlay">
+    <div class="modal wide">
+      <div class="title">SETTINGS</div>
+      <div class="set-row"><span>Graphics</span><div class="seg" id="st-quality"><button data-v="low">LOW</button><button data-v="medium">MEDIUM</button><button data-v="high">HIGH</button></div></div>
+      <div class="set-row"><span>Master volume</span><input type="range" min="0" max="1" step="0.05" id="st-master" /></div>
+      <div class="set-row"><span>Music</span><input type="range" min="0" max="1" step="0.05" id="st-music" /></div>
+      <div class="set-row"><span>Effects</span><input type="range" min="0" max="1" step="0.05" id="st-sfx" /></div>
+      <div class="set-row"><span>Steering sensitivity <small class="dim" id="st-steer-val">100%</small></span><input type="range" min="0.6" max="1.4" step="0.05" id="st-steer" /></div>
+      <div class="set-row"><span>Auto-accelerate</span><div class="seg" id="st-auto"><button data-v="1">ON</button><button data-v="0">OFF</button></div></div>
+      <div class="set-row"><span>Default camera</span><div class="seg" id="st-cam"><button data-v="0">CHASE</button><button data-v="1">CLOSE</button><button data-v="2">COCKPIT</button></div></div>
+      <div class="controls dim">
+        <b>Keyboard:</b> W/↑ accelerate · A/D or ←/→ steer · S/↓ brake (tap or hold while steering = drift) · hold Space for nitro · C camera · Esc pause<br/>
+        <b>Gamepad:</b> Left stick steer · RT accelerate · LT brake/drift · hold A or RB for nitro · Y camera · Start pause
+      </div>
+      <div class="set-row"><span>Player <b id="st-player">-</b> <small class="dim" id="st-pstats"></small></span>
+        <div class="seg"><button id="st-logout">LOG OUT</button></div></div>
+      <div class="set-row"><button class="btn danger" id="st-reset">RESET MY PROGRESS</button><button class="btn danger" id="st-delete">DELETE PLAYER</button></div>
+      <button class="btn primary big" id="st-close"><i data-ic="check"></i>DONE</button>
+    </div>
+  </section>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

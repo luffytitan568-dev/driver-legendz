@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>track check</title>
+<style>body{margin:0;background:#111;color:#ddd;font:12px monospace} canvas{display:block;width:100vw;height:auto}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body><canvas id="c" width="800" height="450"></canvas><pre id="o"></pre>
+<script type="module">
+// Dev tool: top-down plot + stats for a track (?t=metro|harbor)
+import { Track, TRACKS, newFrame } from '../js/game/track.js';
+const id = new URLSearchParams(location.search).get('t') || 'metro';
+const T = new Track(TRACKS[id], 'low');
+const c = document.getElementById('c'), g = c.getContext('2d');
+const all = [T.main, ...T.shortcuts.map((s) => s.path)];
+let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
+for (const p of all) for (const q of p.pos) { minx = Math.min(minx, q.x); maxx = Math.max(maxx, q.x); minz = Math.min(minz, q.z); maxz = Math.max(maxz, q.z); }
+const sc = Math.min(780 / (maxx - minx), 430 / (maxz - minz));
+const tx = (x) => 400 - (x - (minx + maxx) / 2) * sc, tz = (z) => 225 - (z - (minz + maxz) / 2) * sc;
+const fr = newFrame();
+// main road polygon edges
+for (const side of [-1, 1]) {
+  g.strokeStyle = side < 0 ? '#19f0ff' : '#ff2bd6'; g.lineWidth = 1; g.beginPath();
+  for (let s = 0; s <= T.L; s += 3) { T.main.sample(s, fr); const w = T.walls(0, s)[side < 0 ? 0 : 1] * side; const x = fr.pos.x + fr.right.x * w, z = fr.pos.z + fr.right.z * w; s ? g.lineTo(tx(x), tz(z)) : g.moveTo(tx(x), tz(z)); }
+  g.stroke();
+}
+// elevation colour on centreline
+for (let s = 0; s < T.L; s += 4) { T.main.sample(s, fr); g.fillStyle = `hsl(${200 - fr.pos.y * 7},90%,55%)`; g.fillRect(tx(fr.pos.x) - 1, tz(fr.pos.z) - 1, 2, 2); }
+for (const s2 of T.shortcuts) { g.strokeStyle = '#ff8a1a'; g.lineWidth = 2; g.beginPath(); s2.path.pos.forEach((q, i) => (i ? g.lineTo(tx(q.x), tz(q.z)) : g.moveTo(tx(q.x), tz(q.z)))); g.stroke(); }
+for (const r of T.ramps) { T.main.sample(r.s0, fr); g.fillStyle = '#ffe23a'; g.fillRect(tx(fr.pos.x) - 4, tz(fr.pos.z) - 4, 8, 8); }
+for (const o of T.obstacles) { T.main.sample(o.s, fr); g.fillStyle = '#f33'; g.beginPath(); g.arc(tx(fr.pos.x + fr.right.x * o.x), tz(fr.pos.z + fr.right.z * o.x), 3, 0, 7); g.fill(); }
+T.main.sample(0, fr); g.fillStyle = '#fff'; g.fillRect(tx(fr.pos.x) - 5, tz(fr.pos.z) - 5, 10, 10);
+// stats
+const k = T.main.kappa.map(Math.abs).sort((a, b) => b - a);
+const hot = [];
+T.main.kappa.forEach((kk, i) => { if (Math.abs(kk) > 0.028 && (!hot.length || i * T.main.ds - hot[hot.length - 1][0] > 30)) hot.push([Math.round(i * T.main.ds), Math.round(1 / Math.abs(kk)), Math.round(T.main.pos[i].x), Math.round(T.main.pos[i].z)]); });
+// clearance between road edges of different parts (paths sampled every 6m, ignore near-in-path pairs)
+const pts = [];
+all.forEach((p, pi) => { for (let s = 0; s < p.length; s += 6) { p.sample(s, fr); pts.push({ pi, s, x: fr.pos.x, z: fr.pos.z, w: pi ? 5 : 11 }); } });
+let worst = [];
+for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+  const a = pts[i], b = pts[j];
+  if (a.pi === b.pi) { let d = Math.abs(a.s - b.s); if (a.pi === 0) d = Math.min(d, T.L - d); if (d < 90) continue; }
+  else if (a.pi === 0 || b.pi === 0) { const scn = T.shortcuts[(a.pi || b.pi) - 1]; const m = a.pi === 0 ? a : b, o = a.pi === 0 ? b : a; if ((o.s < scn.gap + 40 && Math.abs(T.dS(m.s, scn.sA)) < 120) || (o.s > scn.len - scn.gap - 40 && Math.abs(T.dS(m.s, scn.sB)) < 120)) continue; }
+  const d = Math.hypot(a.x - b.x, a.z - b.z) - a.w - b.w;
+  if (d < 12) worst.push([d.toFixed(1), a.pi, Math.round(a.s), b.pi, Math.round(b.s), Math.round(a.x), Math.round(a.z)]);
+}
+worst.sort((p, q) => p[0] - q[0]);
+let ymin = 1e9, ymax = -1e9; for (const q of T.main.pos) { ymin = Math.min(ymin, q.y); ymax = Math.max(ymax, q.y); }
+document.getElementById('o').textContent = JSON.stringify({ id, L: Math.round(T.L), kmax: k[0].toFixed(4), minRadius: Math.round(1 / k[0]), hot, y: [ymin.toFixed(1), ymax.toFixed(1)],
+  shortcuts: T.shortcuts.map((s) => ({ side: s.side, len: Math.round(s.len), span: Math.round(s.span), sA: Math.round(s.sA), sB: Math.round(s.sB) })), tight: worst.slice(0, 8) });
+window.__done = true;
+</script></body></html>

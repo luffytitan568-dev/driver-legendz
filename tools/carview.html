@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>car view</title>
+<style>html,body{margin:0;background:#111;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// Dev tool: inspect a car model. ?car=toro&view=34|side|front|rear|top|rear34&liv=0
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildCar } from '../js/cars/models.js';
+import { CARS } from '../js/data.js';
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color(0x1c1f27);
+s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+s.environmentIntensity = 0.7;
+const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(3, 6, 4); s.add(dl);
+const p = new URLSearchParams(location.search);
+const def = CARS.find((c) => c.id === (p.get('car') || 'toro'));
+const car = buildCar(def, { color: p.get('col') ? '#' + p.get('col') : def.paints[0], livery: Number(p.get('liv') || 0) });
+s.add(car);
+const fl = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x2a2d35, roughness: 0.7 })); fl.rotation.x = -Math.PI / 2; s.add(fl);
+const views = { '34': [5.2, 1.9, 6], side: [8, 0.9, 0], front: [0, 1.1, 7.5], rear: [0, 1.4, -7.5], top: [0, 10, 0.01], rear34: [-5, 2.2, -6], low: [4.5, 0.6, 5] };
+const v = views[p.get('view') || '34'];
+const cam = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 100);
+cam.position.set(...v); cam.lookAt(0, 0.55, 0);
+function loop() { requestAnimationFrame(loop); const w = innerWidth || 800, h = innerHeight || 450; if (r.domElement.width !== w) { r.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); } r.render(s, cam); }
+loop();
+</script></body></html>
