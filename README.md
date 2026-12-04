@@ -2,6 +2,12 @@
 
 An original high-speed arcade racer for the browser, built with Three.js. Neon city tracks, nitro, near-misses, takedowns, barrel rolls and five procedurally modelled cars.
 
+## Play online
+
+**https://luffytitan568-dev.github.io/driver-legendz/**
+
+Hosted free on GitHub Pages from this repository's `main` branch. Every push to `main` updates the live game within a minute or two.
+
 ## How to run
 
 **Double-click `Play.bat`.** It starts a small local web server and opens the game at http://localhost:8080. Keep the black server window open while you play.
