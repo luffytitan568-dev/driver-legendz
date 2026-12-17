@@ -9,7 +9,7 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 // dependency order: every module appears after the modules it imports
 const ORDER = [
   'js/config.js', 'js/data.js', 'js/save.js', 'js/audio/audio.js', 'js/game/input.js', 'js/cars/models.js', 'js/game/track.js',
-  'js/game/effects.js', 'js/game/postfx.js', 'js/ui/icons.js', 'js/ui/ui.js', 'js/showroom.js', 'js/game/race.js', 'js/main.js',
+  'js/game/effects.js', 'js/game/postfx.js', 'js/ui/icons.js', 'js/ui/fx.js', 'js/ui/ui.js', 'js/showroom.js', 'js/game/race.js', 'js/main.js',
 ];
 
 const threeImports = new Set();

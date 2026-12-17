@@ -9,11 +9,16 @@ import { Track, TRACKS, drawTrackMap } from './game/track.js';
 import { Race, aiPoolFor, makeGrid, ordinal } from './game/race.js';
 import { setPaintColor, buildCar, disposeCar } from './cars/models.js';
 import { icon, applyIcons } from './ui/icons.js';
+import { setFavicon, fillLogos, initGlass, initSpotlight } from './ui/fx.js';
 import { audio } from './audio/audio.js';
 import { input } from './game/input.js';
 import { $, $$, show, back, resetStack, overlay, current, fmtTime, fmtNum, Hud, countUp, askConfirm } from './ui/ui.js';
 
 applyIcons();
+setFavicon();
+fillLogos();
+initGlass();
+initSpotlight();
 if (/[?&]touch\b/.test(location.search) || 'ontouchstart' in window) document.body.classList.add('touch-on');
 
 // ---------------------------------------------------------------- renderer

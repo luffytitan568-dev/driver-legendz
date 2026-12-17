@@ -356,3 +356,149 @@ body.touch-on .hud-bl { display: none; }
 .res-btns { position: absolute; bottom: 30px; right: 26px; display: flex; gap: 12px; align-items: center; }
 
 @media (prefers-reduced-motion: reduce) { .screen, .screen.active { transition: none; } .callout, #countdown span { animation-duration: .01s; } }
+
+/* =====================================================================
+   Brand, intro animation, liquid glass + motion (React Bits-style effects)
+   ===================================================================== */
+@property --a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+/* ---- brand: emblem + wordmark ---- */
+.brand { display: inline-flex; align-items: center; gap: .18em; }
+.brand.stack { flex-direction: column; gap: 18px; position: relative; z-index: 1; }
+.brand-em { display: inline-flex; }
+.emblem { width: 1.05em; height: 1.05em; filter: drop-shadow(0 0 14px rgba(139,69,255,.75)); overflow: visible; }
+.brand.stack .emblem { width: 150px; height: 150px; }
+.menu-logo { font-size: 66px; }
+.menu-logo .logo, .login-logo .logo { font-size: 1em; }
+.login-wrap .login-logo { font-size: 74px; }
+.emblem .em-ring { stroke-dasharray: 100; stroke-dashoffset: 0; }
+
+/* wordmark shine sweep: a white band slides across the gradient text */
+.logo.shine .l1 {
+  background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.95) 48%, transparent 58%) 0 0 / 260% 100% no-repeat,
+              linear-gradient(180deg, #ffffff 30%, #d8c4ff 60%, #9a5cff 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: shineSweep 5.5s ease-in-out infinite;
+}
+@keyframes shineSweep { 0%, 55% { background-position: 160% 0, 0 0; } 85%, 100% { background-position: -70% 0, 0 0; } }
+
+/* ---- intro / loading screen ---- */
+#s-loading.intro { background: radial-gradient(ellipse at 50% 55%, #2a0f5c 0%, #0b0618 62%, #05030c 100%); overflow: hidden; }
+.intro-bg { position: absolute; inset: 0; pointer-events: none; perspective: 520px; }
+.intro-grid { position: absolute; left: -50%; right: -50%; bottom: -10%; height: 70%; transform-origin: 50% 100%; transform: rotateX(72deg);
+  background:
+    repeating-linear-gradient(90deg, rgba(181,124,255,.55) 0 2px, transparent 2px 80px),
+    repeating-linear-gradient(0deg, rgba(255,79,216,.45) 0 2px, transparent 2px 80px);
+  -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 85%); mask-image: linear-gradient(to top, #000 10%, transparent 85%);
+  animation: gridRun 1.1s linear infinite; }
+@keyframes gridRun { to { background-position: 0 0, 0 80px; } }
+.intro-streaks i { position: absolute; height: 2px; width: 22vw; left: -30vw; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgba(190,150,255,.9), #fff); box-shadow: 0 0 12px rgba(181,124,255,.9);
+  animation: streak 1.6s linear infinite; opacity: .8; }
+.intro-streaks i:nth-child(1) { top: 12%; animation-delay: -.2s; } .intro-streaks i:nth-child(2) { top: 22%; animation-delay: -1.1s; animation-duration: 1.2s; }
+.intro-streaks i:nth-child(3) { top: 31%; animation-delay: -.6s; } .intro-streaks i:nth-child(4) { top: 40%; animation-delay: -1.4s; animation-duration: 2s; }
+.intro-streaks i:nth-child(5) { top: 58%; animation-delay: -.3s; animation-duration: 1.3s; } .intro-streaks i:nth-child(6) { top: 66%; animation-delay: -.9s; }
+.intro-streaks i:nth-child(7) { top: 74%; animation-delay: -1.7s; animation-duration: 1.1s; } .intro-streaks i:nth-child(8) { top: 82%; animation-delay: -.5s; animation-duration: 1.9s; }
+.intro-streaks i:nth-child(9) { top: 90%; animation-delay: -1.2s; } .intro-streaks i:nth-child(10) { top: 6%; animation-delay: -.8s; animation-duration: 2.2s; }
+.intro-streaks i:nth-child(11) { top: 49%; animation-delay: -1.9s; animation-duration: 1.4s; } .intro-streaks i:nth-child(12) { top: 95%; animation-delay: -.1s; animation-duration: 1.7s; }
+.intro-streaks i:nth-child(even) { background: linear-gradient(90deg, transparent, rgba(255,79,216,.85), #ffd6f6); box-shadow: 0 0 12px rgba(255,79,216,.8); }
+@keyframes streak { to { transform: translateX(160vw); } }
+/* logo draws itself */
+.intro .em-ring { stroke-dashoffset: 100; animation: drawRing 1.3s .15s cubic-bezier(.6,0,.2,1) forwards; }
+.intro .em-fill, .intro .em-inner { opacity: 0; animation: fadeIn .7s .9s ease forwards; }
+.intro .em-speed { opacity: 0; transform: translateX(-30px); animation: speedIn .5s 1.1s cubic-bezier(.2,.9,.2,1) forwards; }
+.intro .em-text { opacity: 0; transform-box: fill-box; transform-origin: center; animation: textPop .6s 1.2s cubic-bezier(.2,1.5,.3,1) forwards; }
+.intro .logo { clip-path: inset(0 100% 0 0); animation: wipeIn .9s 1.4s cubic-bezier(.7,0,.2,1) forwards; }
+.intro .loadbar, .intro #loadtext { opacity: 0; animation: fadeIn .6s 1.9s ease forwards; }
+.intro .emblem { animation: emFloat 4s 2.4s ease-in-out infinite; }
+@keyframes drawRing { to { stroke-dashoffset: 0; } }
+@keyframes fadeIn { to { opacity: 1; } }
+@keyframes speedIn { to { opacity: 1; transform: none; } }
+@keyframes textPop { 0% { opacity: 0; transform: scale(.4); filter: blur(6px); } 100% { opacity: 1; transform: scale(1); filter: none; } }
+@keyframes wipeIn { to { clip-path: inset(0 0 0 0); } }
+@keyframes emFloat { 50% { transform: translateY(-8px); filter: drop-shadow(0 0 26px rgba(255,79,216,.85)); } }
+.loadbar { position: relative; z-index: 1; }
+#loadfill { position: relative; overflow: hidden; }
+#loadfill::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent); animation: barShine 1.2s linear infinite; }
+@keyframes barShine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+#loadtext { position: relative; z-index: 1; }
+#btn-start { position: relative; z-index: 1; animation: startIn .6s cubic-bezier(.2,1.4,.3,1) both, startPulse 2s .6s ease-in-out infinite; }
+@keyframes startIn { from { opacity: 0; transform: translateY(14px) scale(.9); } }
+@keyframes startPulse { 50% { box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 46px rgba(139,69,255,.95), 0 0 90px rgba(255,79,216,.35); } }
+
+/* ---- liquid glass ---- */
+.glass-liquid { background: rgba(18, 10, 40, .22) !important; backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), inset 0 1px 0 rgba(255,255,255,.38), inset 0 -18px 40px rgba(139,69,255,.16),
+              inset 2px 0 18px rgba(255,79,216,.08), 0 24px 60px rgba(0,0,0,.5) !important; border-color: rgba(220,200,255,.25) !important; }
+.glass-frost { background: rgba(30, 18, 64, .42) !important; backdrop-filter: blur(18px) saturate(1.6) !important; -webkit-backdrop-filter: blur(18px) saturate(1.6) !important; }
+
+/* ---- spotlight (mouse-follow light) ---- */
+/* panels that sit in normal flow need a positioning context for the light layer (absolute ones already have one) */
+.event, .trackcard, .q-opts, .pre-track, .pre-grid, .res-podium, .res-stats, .login-panel, .pos { position: relative; }
+[data-spot]::before, .panel::before, .event::before, .trackcard::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0; opacity: 0; transition: opacity .35s;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(181,124,255,.22), rgba(255,79,216,.08) 35%, transparent 60%); }
+[data-spot]:hover::before, .panel:hover::before, .event:hover::before, .trackcard:hover::before { opacity: 1; }
+.hud .panel::before { display: none; }
+
+/* ---- main menu motion ---- */
+.menu-list { position: relative; }
+.screen.active .menu-logo { animation: logoIn .8s cubic-bezier(.2,.9,.2,1) both; }
+.screen.active .menu-list { animation: glassIn .7s .1s cubic-bezier(.2,.9,.2,1) both; }
+.screen.active .menu-list > * { animation: itemIn .55s cubic-bezier(.2,.9,.2,1) both; animation-delay: calc(var(--i, 0) * 65ms + 260ms); }
+.screen.active .menu-car { animation: cardIn .7s .45s cubic-bezier(.2,.9,.2,1) both; }
+.screen.active .topbar > * { animation: dropIn .6s .2s cubic-bezier(.2,.9,.2,1) both; }
+.menu-logo .emblem { animation: emFloat 4.5s ease-in-out infinite; }
+@keyframes logoIn { from { opacity: 0; transform: translateY(-16px) scale(.96); filter: blur(6px); } }
+@keyframes glassIn { from { opacity: 0; transform: translateX(-24px) scale(.97); } }
+@keyframes itemIn { from { opacity: 0; transform: translateX(-26px); filter: blur(5px); } }
+@keyframes cardIn { from { opacity: 0; transform: translateX(30px); } }
+@keyframes dropIn { from { opacity: 0; transform: translateY(-14px); } }
+.mitem { position: relative; overflow: hidden; z-index: 1; }
+.mitem::after { content: ''; position: absolute; top: 0; bottom: 0; width: 45%; left: -60%; pointer-events: none;
+  background: linear-gradient(105deg, transparent, rgba(255,255,255,.28), transparent); transform: skewX(-18deg); }
+.mitem:hover::after { animation: glare .7s ease forwards; }
+@keyframes glare { to { left: 120%; } }
+.mitem .ic { transition: transform .25s cubic-bezier(.2,1.6,.3,1), color .2s; }
+.mitem:hover .ic { transform: scale(1.18) rotate(-6deg); color: #fff; }
+.mitem:hover { background: linear-gradient(90deg, rgba(139,69,255,.28), rgba(139,69,255,.04)); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+.mitem:active { transform: translateX(4px) scale(.98); }
+/* animated "star border" around PLAY */
+.star-border { position: relative; border-radius: 11px; padding: 2px; margin-bottom: 4px; overflow: hidden; }
+.star-border::before { content: ''; position: absolute; inset: -60%; z-index: 0;
+  background: conic-gradient(from var(--a), transparent 0 55%, #ff4fd8 70%, #ffffff 76%, #b57cff 84%, transparent 92%);
+  animation: spinA 3.2s linear infinite; }
+@keyframes spinA { to { --a: 360deg; } }
+.star-border .mitem.hot { position: relative; z-index: 1; width: 100%; border-radius: 9px;
+  background: linear-gradient(90deg, #8b45ff 0%, #6a2ad0 60%, #2a1260 100%); border: none; }
+.star-border .mitem.hot:hover { transform: none; filter: brightness(1.12); }
+/* shiny text */
+.shiny { font: inherit; background: linear-gradient(105deg, #fff 40%, #ffd6f6 50%, #fff 60%) 0 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: shinyText 2.8s linear infinite; }
+@keyframes shinyText { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+
+/* ---- other screens ---- */
+.screen.active .panel:not(.hud .panel), .screen.active .event, .screen.active .trackcard { animation: panelIn .55s cubic-bezier(.2,.9,.2,1) both; }
+.screen.active .event:nth-child(n) { animation-delay: calc(var(--n, 0) * 40ms); }
+@keyframes panelIn { from { opacity: 0; transform: translateY(18px) scale(.98); } }
+.chip { transition: transform .2s; } .chip:hover { transform: translateY(-2px); }
+.gcar { transition: transform .2s, border-color .2s, box-shadow .2s; } .gcar:hover { transform: translateX(4px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-grid, .intro-streaks i, .emblem, .logo.shine .l1, .shiny, .star-border::before, #loadfill::after, #btn-start { animation: none !important; }
+  .intro .em-ring, .intro .em-fill, .intro .em-inner, .intro .em-speed, .intro .em-text, .intro .logo, .intro .loadbar, .intro #loadtext { animation-duration: .01s !important; animation-delay: 0s !important; }
+  .screen.active .menu-list > *, .screen.active .panel, .screen.active .event, .screen.active .menu-logo, .screen.active .menu-list, .screen.active .menu-car, .screen.active .topbar > * { animation: none !important; }
+}
+
+/* ---- aurora light behind the menu glass (gives the glass something to bend) ---- */
+.menu-side > * { position: relative; z-index: 1; }
+.menu-side > .aurora { position: absolute; z-index: 0; left: -60px; top: 80px; width: 480px; height: 520px; pointer-events: none; filter: blur(38px); opacity: .9; }
+.aurora i { position: absolute; border-radius: 50%; mix-blend-mode: screen; }
+.aurora i:nth-child(1) { width: 260px; height: 260px; left: 10px; top: 20px; background: radial-gradient(circle, #8b45ff, transparent 70%); animation: blobA 9s ease-in-out infinite; }
+.aurora i:nth-child(2) { width: 220px; height: 220px; left: 180px; top: 160px; background: radial-gradient(circle, #ff4fd8, transparent 70%); animation: blobB 11s ease-in-out infinite; }
+.aurora i:nth-child(3) { width: 200px; height: 200px; left: 40px; top: 300px; background: radial-gradient(circle, #3b6bff, transparent 70%); animation: blobC 13s ease-in-out infinite; }
+.aurora i:nth-child(4) { width: 160px; height: 160px; left: 220px; top: 20px; background: radial-gradient(circle, #19d6ff, transparent 70%); opacity: .6; animation: blobB 15s ease-in-out infinite reverse; }
+@keyframes blobA { 50% { transform: translate(140px, 120px) scale(1.2); } }
+@keyframes blobB { 50% { transform: translate(-150px, 90px) scale(.85); } }
+@keyframes blobC { 50% { transform: translate(120px, -170px) scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { .aurora i { animation: none !important; } }

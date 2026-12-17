@@ -24,8 +24,15 @@
 
 <div id="ui">
   <!-- LOADING -->
-  <section id="s-loading" class="screen active">
-    <div class="logo big"><span class="l1">Driver</span><span class="l2">LEGENDZ</span></div>
+  <section id="s-loading" class="screen active intro">
+    <div class="intro-bg" aria-hidden="true">
+      <div class="intro-grid"></div>
+      <div class="intro-streaks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="brand stack">
+      <span class="brand-em" data-logo="em-intro"></span>
+      <div class="logo big shine"><span class="l1">Driver</span><span class="l2">LEGENDZ</span></div>
+    </div>
     <div class="loadbar"><div id="loadfill"></div></div>
     <div id="loadtext" class="dim">Building the city…</div>
     <button id="btn-start" class="btn primary big hidden"><i data-ic="play"></i>TAP TO START</button>
@@ -34,8 +41,8 @@
   <!-- LOGIN -->
   <section id="s-login" class="screen">
     <div class="login-wrap">
-      <div class="logo big login-logo"><span class="l1">Driver</span><span class="l2">LEGENDZ</span></div>
-      <div class="panel login-panel">
+      <div class="brand login-logo"><span class="brand-em" data-logo=""></span><div class="logo shine"><span class="l1">Driver</span><span class="l2">LEGENDZ</span></div></div>
+      <div class="panel login-panel" data-glass="-70" data-spot>
         <div class="seg login-tabs" id="lg-tabs"><button data-v="login" class="on">LOG IN</button><button data-v="new">NEW PLAYER</button></div>
         <div class="lg-google">
           <div id="lg-google-btn"></div>
@@ -69,19 +76,20 @@
       </div>
     </div>
     <div class="menu-side">
-      <div class="logo menu-logo"><span class="l1">Driver</span><span class="l2">LEGENDZ</span></div>
-      <nav class="menu-list">
-        <button class="mitem hot" id="btn-play"><i data-ic="play"></i><span>PLAY<small id="play-sub">Career</small></span></button>
-        <button class="mitem" data-go="garage"><i data-ic="car"></i><span>GARAGE</span></button>
-        <button class="mitem" data-go="career"><i data-ic="trophy"></i><span>CAREER</span></button>
-        <button class="mitem" data-go="quick"><i data-ic="flag"></i><span>QUICK RACE</span></button>
-        <button class="mitem" data-go="timetrial"><i data-ic="clock"></i><span>TIME TRIAL</span></button>
-        <div class="mdiv"></div>
-        <button class="mitem sm" data-go="settings"><i data-ic="gear"></i><span>SETTINGS</span></button>
-        <button class="mitem sm" id="m-quit"><i data-ic="power"></i><span>QUIT</span></button>
+      <div class="brand menu-logo"><span class="brand-em" data-logo=""></span><div class="logo shine"><span class="l1">Driver</span><span class="l2">LEGENDZ</span></div></div>
+      <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <nav class="menu-list" data-glass data-spot>
+        <div class="star-border" style="--i:0"><button class="mitem hot" id="btn-play"><i data-ic="play"></i><span><b class="shiny">PLAY</b><small id="play-sub">Career</small></span></button></div>
+        <button class="mitem" data-go="garage" style="--i:1"><i data-ic="car"></i><span>GARAGE</span></button>
+        <button class="mitem" data-go="career" style="--i:2"><i data-ic="trophy"></i><span>CAREER</span></button>
+        <button class="mitem" data-go="quick" style="--i:3"><i data-ic="flag"></i><span>QUICK RACE</span></button>
+        <button class="mitem" data-go="timetrial" style="--i:4"><i data-ic="clock"></i><span>TIME TRIAL</span></button>
+        <div class="mdiv" style="--i:5"></div>
+        <button class="mitem sm" data-go="settings" style="--i:6"><i data-ic="gear"></i><span>SETTINGS</span></button>
+        <button class="mitem sm" id="m-quit" style="--i:7"><i data-ic="power"></i><span>QUIT</span></button>
       </nav>
     </div>
-    <button class="menu-car panel" data-go="garage">
+    <button class="menu-car panel" data-go="garage" data-glass data-spot>
       <div class="badge" id="m-class">D</div>
       <div>
         <div class="car-sub" id="m-carsub">Rally Sedan · Rating 1500</div>
