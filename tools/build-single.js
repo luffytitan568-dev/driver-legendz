@@ -32,7 +32,7 @@ code = [...threeImports].join('\n') + '\n' + code;
 
 const html = read('index.html');
 const head = html.match(/<head>([\s\S]*?)<\/head>/)[1];
-const body = html.match(/<body>([\s\S]*?)<\/body>/)[1].replace(/<script type="module" src="js\/main\.js"><\/script>\s*/, '');
+const body = html.match(/<body>([\s\S]*?)<\/body>/)[1].replace(/<script type="module" src="js\/main\.js[^"]*"><\/script>\s*/, '');
 const importmap = head.match(/<script type="importmap">[\s\S]*?<\/script>/)[0];
 const fonts = head.match(/<link href="https:\/\/fonts\.googleapis[^>]*>/)[0];
 const css = read('css/style.css');
