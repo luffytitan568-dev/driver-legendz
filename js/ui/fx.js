@@ -73,7 +73,9 @@ function filterFor(id, scale) {
 // Turns every [data-glass] element into a refracting glass panel (frosted blur where unsupported).
 export function initGlass(root = document) {
   const els = [...root.querySelectorAll('[data-glass]')];
-  if (!chromium) { els.forEach((el) => el.classList.add('glass-frost')); return; }
+  // data-glass="frost" always gets plain frosted glass (forms stay crisp)
+  for (const el of els) if (el.dataset.glass === 'frost' || !chromium) el.classList.add('glass-frost');
+  if (!chromium) return;
   if (!defs) {
     defs = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     defs.setAttribute('width', '0'); defs.setAttribute('height', '0');
@@ -81,11 +83,18 @@ export function initGlass(root = document) {
     document.body.appendChild(defs);
   }
   for (const el of els) {
+    if (el.dataset.glass === 'frost') continue;
     const id = 'glass' + ++uid;
-    const scale = Number(el.dataset.glass) || -120;
+    const scale = Number(el.dataset.glass) || -90;
     defs.insertAdjacentHTML('beforeend', filterFor(id, scale));
     const img = defs.querySelector(`#${id} feImage`);
     const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 12;
+    // The refraction lives on an empty layer painted *behind* the element's content,
+    // so it can only bend the scene behind the panel, never the panel's own text.
+    const layer = document.createElement('div');
+    layer.className = 'glass-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    el.prepend(layer);
     const update = () => {
       const w = el.offsetWidth, h = el.offsetHeight;
       if (!w || !h) return;
@@ -94,7 +103,7 @@ export function initGlass(root = document) {
     update();
     new ResizeObserver(update).observe(el);
     el.classList.add('glass-liquid');
-    el.style.backdropFilter = `url(#${id}) saturate(1.6) brightness(1.08)`;
+    layer.style.backdropFilter = `url(#${id}) saturate(1.6) brightness(1.08)`;
   }
 }
 

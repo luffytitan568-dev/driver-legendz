@@ -9,7 +9,7 @@ import { Track, TRACKS, drawTrackMap } from './game/track.js';
 import { Race, aiPoolFor, makeGrid, ordinal } from './game/race.js';
 import { setPaintColor, buildCar, disposeCar } from './cars/models.js';
 import { icon, applyIcons } from './ui/icons.js';
-import { setFavicon, fillLogos, initGlass, initSpotlight } from './ui/fx.js';
+import { setFavicon, fillLogos, initGlass, initSpotlight } from './ui/fx.js?v=20261217c';
 import { audio } from './audio/audio.js';
 import { input } from './game/input.js';
 import { $, $$, show, back, resetStack, overlay, current, fmtTime, fmtNum, Hud, countUp, askConfirm } from './ui/ui.js';
@@ -524,7 +524,7 @@ function renderGarage(rebuild) {
     act.disabled = save.credits < c.price;
   }
   renderGarageList();
-  if (rebuild) showroom.setCar(c, p, !owned);
+  if (rebuild) showroom.setCar(c, p, false); // locked cars are shown in full so players see what they are working toward
 }
 $('#g-color').addEventListener('input', (e) => {
   const c = CARS[gIndex];

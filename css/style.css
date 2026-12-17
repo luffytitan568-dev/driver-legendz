@@ -502,3 +502,12 @@ body.touch-on .hud-bl { display: none; }
 @keyframes blobB { 50% { transform: translate(-150px, 90px) scale(.85); } }
 @keyframes blobC { 50% { transform: translate(120px, -170px) scale(1.15); } }
 @media (prefers-reduced-motion: reduce) { .aurora i { animation: none !important; } }
+
+/* liquid glass layer: sits behind the panel's content (content is lifted above it) */
+.glass-liquid { isolation: isolate; }
+.glass-layer { position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none; }
+
+/* locked cars: shown in full colour, marked with a small padlock badge */
+.gcar.locked img { filter: none; }
+.gcar .glock { inset: auto; left: 6px; top: 6px; width: 26px; height: 26px; border-radius: 7px; background: rgba(10,6,24,.75); border: 1px solid var(--line-hi); }
+.gcar .glock .ic { width: 15px; height: 15px; }
