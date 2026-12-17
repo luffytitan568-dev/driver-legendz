@@ -2,16 +2,22 @@
 import * as THREE from 'three';
 
 const UPV = new THREE.Vector3(0, 1, 0);
-export const HALF_W = 11; // road half width (4 lanes)
-export const SC_HALF = 5; // shortcut half width
-const SC_OFF = HALF_W + 2; // shortcut centre offset from main centre at the junctions
-const SC_GAP = 55; // length the shortcut runs beside the main road
-const TAPER = 40;
+// Road widths. Everything lateral is written for the original 22 m road and multiplied by ROAD_SCALE.
+export const ROAD_SCALE = 2.5;
+export const HALF_W = 11 * ROAD_SCALE; // road half width: 55 m road, 8 lanes
+export const LANE_COUNT = 8;
+export const LANES = Array.from({ length: LANE_COUNT }, (_, i) => -HALF_W + (i + 0.5) * ((2 * HALF_W) / LANE_COUNT));
+export const SC_HALF = 5 * ROAD_SCALE; // shortcut half width
+export const SC_OFF = HALF_W + 2 * ROAD_SCALE; // shortcut centre offset from main centre at the junctions
+export const SC_SPLIT = SC_OFF - SC_HALF; // a car past this lateral line at the junction takes the shortcut
+const SC_GAP = 55 * 1.5; // length the shortcut runs beside the main road
+const TAPER = 40 * 1.5;
+const LAYOUT_STRETCH = 1.6; // layouts grow with the road so tight corners keep a sane radius
 
 export const TRACKS = {
-  // Shorter, technical night circuit (~3.3 km)
+  // Shorter, technical night circuit (~5.3 km)
   metro: {
-    id: 'metro', name: 'NEON METRO', sub: 'Night circuit · tunnel · chicane · crest jump · hairpin · 3.3 km', scale: 1.17, pace: 0.8,
+    id: 'metro', name: 'NEON METRO', sub: 'Night circuit · tunnel · chicane · crest jump · hairpin · 5.3 km', scale: 1.17, pace: 0.8,
     pts: [[0, 0, -300], [0, 0, -80], [0, 0, 120], [30, 0, 215], [95, 0, 255],
       [150, 0, 232], [200, 0, 272], [250, 0, 236], [300, 0, 270], // chicane
       [370, 6, 300], [440, 14, 316], [480, 20, 308], [505, 22, 298], [535, 15, 278], // climb + crest
@@ -34,9 +40,9 @@ export const TRACKS = {
     pickups: [[0, -250, 6], [0, 60, -4], [95, 255, 0], [440, 316, 0], [600, 222, -5], [405, -12, 0], [342, -362, 0], [140, -482, 0], [-10, -525, 5], [520, 85, 0]],
     palette: { skyTop: 0x05030f, skyMid: 0x1a0838, horizon: 0x5a1a6a, fog: 0x1b0d33, fogDensity: 0.0016, neonL: 0x19f0ff, neonR: 0xff2bd6, lamp: 0xffb060, ground: 0x0a0a12, warm: 0.55 },
   },
-  // Longer, flowing dusk circuit with a big bridge (~4.5 km)
+  // Longer, flowing dusk circuit with a big bridge (~7.1 km)
   harbor: {
-    id: 'harbor', name: 'SUNSET HARBOR', sub: 'Dusk docks · bay bridge · crest drop · hairpin · 4.5 km', scale: 1.45, pace: 0.9,
+    id: 'harbor', name: 'SUNSET HARBOR', sub: 'Dusk docks · bay bridge · crest drop · hairpin · 7.1 km', scale: 1.45, pace: 0.9,
     pts: [[0, 0, 0], [0, 0, 260], [-25, 0, 380], [-90, 0, 450],
       [-160, 0, 430], [-215, 0, 475], [-275, 0, 435], [-335, 0, 478], // chicane
       [-420, 3, 480], [-520, 9, 430], [-590, 14, 340], [-620, 17, 220], [-625, 18, 100], // bay bridge
@@ -64,17 +70,17 @@ export const TRACKS = {
 };
 
 // Layouts are sketched in a compact grid, then each track is scaled horizontally to its target lap length.
+// Lateral values (narrow half widths, ramp spans, obstacle/pickup offsets) are scaled with the road.
 for (const t of Object.values(TRACKS)) {
-  const k = t.scale || 1;
-  if (k === 1) continue;
+  const k = (t.scale || 1) * LAYOUT_STRETCH, R = ROAD_SCALE;
   const xz = (p) => [p[0] * k, p[1] * k];
   t.pts = t.pts.map(([x, y, z]) => [x * k, y, z * k]);
   t.tunnels = t.tunnels.map(([a, b]) => [xz(a), xz(b)]);
-  t.narrow = (t.narrow || []).map(([a, b, h]) => [xz(a), xz(b), h]);
-  t.shortcuts = t.shortcuts.map((s) => ({ ...s, from: xz(s.from), to: xz(s.to), via: s.via.map(([x, y, z]) => [x * k, y, z * k]) }));
-  t.ramps = t.ramps.map((r) => ({ ...r, at: xz(r.at) }));
-  t.obstacles = (t.obstacles || []).map(([x, z, l]) => [x * k, z * k, l]);
-  t.pickups = t.pickups.map(([x, z, l]) => [x * k, z * k, l]);
+  t.narrow = (t.narrow || []).map(([a, b, h]) => [xz(a), xz(b), h * R]);
+  t.shortcuts = t.shortcuts.map((s) => ({ ...s, gap: s.gap ? s.gap * 1.5 : undefined, from: xz(s.from), to: xz(s.to), via: s.via.map(([x, y, z]) => [x * k, y, z * k]) }));
+  t.ramps = t.ramps.map((r) => ({ ...r, at: xz(r.at), x0: r.x0 * R, x1: r.x1 * R, len: r.len * 1.3 }));
+  t.obstacles = (t.obstacles || []).map(([x, z, l]) => [x * k, z * k, l * R]);
+  t.pickups = t.pickups.map(([x, z, l]) => [x * k, z * k, l * R]);
 }
 
 // ---------------------------------------------------------------- Path
@@ -154,25 +160,28 @@ function canvasTex(w, h, draw, opts = {}) {
 }
 
 function asphaltTex(sc) {
-  const t = canvasTex(512, 512, (g, w, h) => {
+  // main road: 8 lanes across the texture width (shortcut: 2 lanes), lines kept thin for the wide road
+  const lanes = sc ? 2 : LANE_COUNT;
+  const t = canvasTex(1024, 512, (g, w, h) => {
     g.fillStyle = sc ? '#26211e' : '#17181d';
     g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 9000; i++) {
+    for (let i = 0; i < 18000; i++) {
       const v = 18 + Math.random() * 30;
       g.fillStyle = `rgba(${v},${v},${v + 4},${Math.random() * 0.5})`;
       g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
     }
-    // tyre streaks
-    g.globalAlpha = 0.18;
-    for (const u of [0.13, 0.24, 0.37, 0.63, 0.76, 0.87]) { g.fillStyle = '#050507'; g.fillRect(u * w - 10, 0, 20, h); }
+    // tyre streaks: two per lane
+    g.globalAlpha = 0.16;
+    for (let l = 0; l < lanes; l++) for (const o of [0.3, 0.7]) { g.fillStyle = '#050507'; g.fillRect(((l + o) / lanes) * w - 8, 0, 16, h); }
     g.globalAlpha = 1;
     g.fillStyle = sc ? '#e0a020' : '#d8dde6';
-    if (sc) { g.fillRect(0.06 * w, 0, 6, h); g.fillRect(0.94 * w - 6, 0, 6, h); return; }
-    g.fillRect(0.04 * w, 0, 7, h);
-    g.fillRect(0.96 * w - 7, 0, 7, h);
-    for (const u of [0.25, 0.75]) g.fillRect(u * w - 3, 0, 6, h * 0.45);
-    g.fillStyle = '#f2c21a';
-    g.fillRect(0.5 * w - 9, 0, 6, h); g.fillRect(0.5 * w + 3, 0, 6, h);
+    g.fillRect(0.012 * w, 0, 5, h);
+    g.fillRect(0.988 * w - 5, 0, 5, h);
+    for (let l = 1; l < lanes; l++) {
+      const u = l / lanes;
+      if (!sc && l === lanes / 2) { g.fillStyle = '#f2c21a'; g.fillRect(u * w - 8, 0, 5, h); g.fillRect(u * w + 3, 0, 5, h); g.fillStyle = '#d8dde6'; continue; }
+      g.fillRect(u * w - 2, 0, 4, h * 0.45);
+    }
   });
   t.wrapT = THREE.RepeatWrapping;
   t.wrapS = THREE.ClampToEdgeWrapping;
@@ -547,16 +556,16 @@ export class Track {
     const strip = new THREE.MeshBasicMaterial({ color: new THREE.Color(this.pal.neonL).multiplyScalar(1.4) });
     const lightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc070).multiplyScalar(2.2) });
     for (const [a, b] of this.tunnels) {
-      const W = HALF_W + 0.6, H = 7.5;
+      const W = HALF_W + 0.6, H = 12;
       this.group.add(new THREE.Mesh(extrude(m, [[-W, 0], [-W, H - 1], [-W + 1.5, H], [W - 1.5, H], [W, H - 1], [W, 0]], a, b, 4), concrete));
       for (const sd of [-1, 1]) this.group.add(new THREE.Mesh(extrude(m, [[sd * (W - 0.05), 2.2], [sd * (W - 0.05), 2.35]], a, b, 4), strip));
       const n = Math.floor((b - a) / 8);
-      const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 0.12, 3.2), lightMat, n * 2);
+      const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 0.12, 3.2), lightMat, n * 4);
       const fr = newFrame(), o = new THREE.Object3D();
       let k = 0;
       for (let i = 0; i < n; i++) {
         m.sample(a + i * 8 + 4, fr);
-        for (const x of [-4, 4]) {
+        for (const x of [-4 * ROAD_SCALE, -1.5 * ROAD_SCALE, 1.5 * ROAD_SCALE, 4 * ROAD_SCALE]) {
           o.position.copy(fr.pos).addScaledVector(fr.right, x);
           o.position.y += H - 0.1;
           o.rotation.set(0, fr.psi, 0);
@@ -712,7 +721,7 @@ export class Track {
     for (let s = 0; s < this.L; s += 28) {
       m.sample(s, fr);
       if (fr.pos.y < 2.5) continue;
-      for (const x of [-6, 6]) items.push({ p: fr.pos.clone().addScaledVector(fr.right, x), psi: fr.psi });
+      for (const x of [-6 * ROAD_SCALE, -2 * ROAD_SCALE, 2 * ROAD_SCALE, 6 * ROAD_SCALE]) items.push({ p: fr.pos.clone().addScaledVector(fr.right, x), psi: fr.psi });
     }
     if (!items.length) return;
     const g = new THREE.BoxGeometry(2.2, 1, 2.2);

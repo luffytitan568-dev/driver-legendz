@@ -77,8 +77,8 @@ Auto-accelerate can be turned off in Settings. If steering feels too twitchy or 
 
 ### Tracks
 
-- **Neon Metro** (3.3 km): a technical night circuit with a tunnel, a narrow chicane, a climb to a crest jump, a downhill hairpin and narrow S-bends.
-- **Sunset Harbor** (4.5 km): a longer, faster dusk circuit with a narrow chicane, a long bay bridge with a crest drop, a hairpin, a wiggle section and a big southern loop.
+- **Neon Metro** (5.3 km): a technical night circuit with a tunnel, a narrow chicane, a climb to a crest jump, a downhill hairpin and narrow S-bends.
+- **Sunset Harbor** (7.1 km): a longer, faster dusk circuit with a narrow chicane, a long bay bridge with a crest drop, a hairpin, a wiggle section and a big southern loop.
 - **Perfect start**: hit nitro right as the light turns GO.
 
 ### Modes

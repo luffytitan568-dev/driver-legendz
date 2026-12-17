@@ -6,10 +6,10 @@ import { Showroom } from './showroom.js';
 import { PostFX } from './game/postfx.js';
 import { SpeedLines } from './game/effects.js';
 import { Track, TRACKS, drawTrackMap } from './game/track.js';
-import { Race, aiPoolFor, makeGrid, ordinal } from './game/race.js';
+import { Race, aiPoolFor, makeGrid, ordinal, SPEED_SCALE } from './game/race.js';
 import { setPaintColor, buildCar, disposeCar } from './cars/models.js';
 import { icon, applyIcons } from './ui/icons.js';
-import { setFavicon, fillLogos, initGlass, initSpotlight } from './ui/fx.js?v=20261217c';
+import { setFavicon, fillLogos, initGlass, initSpotlight } from './ui/fx.js?v=20261217d';
 import { audio } from './audio/audio.js';
 import { input } from './game/input.js';
 import { $, $$, show, back, resetStack, overlay, current, fmtTime, fmtNum, Hud, countUp, askConfirm } from './ui/ui.js';
@@ -609,7 +609,7 @@ $('#q-go').addEventListener('click', () => openPrerace({ mode: quickMode, track:
 let pendingSpec = null;
 function ttTarget(spec, car) {
   const len = getTrack(spec.track).L * spec.laps;
-  const ref = { D: 252, C: 300, B: 350, A: 388, S: 442 }[spec.event ? spec.event.cls : car.cls] / 3.6;
+  const ref = { D: 252, C: 300, B: 350, A: 388, S: 442 }[spec.event ? spec.event.cls : car.cls] / 3.6 * SPEED_SCALE;
   // pace = expected average speed as a share of top speed (twistier tracks are slower)
   return len / (ref * (TRACKS[spec.track].pace || 0.9)) + 2.5 * spec.laps;
 }

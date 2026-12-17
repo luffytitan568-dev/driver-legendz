@@ -1,7 +1,7 @@
 // Race simulation: player + AI physics in track space, nitro, traffic, takedowns, cameras.
 import * as THREE from 'three';
 import { buildCar, buildTraffic, disposeCar } from '../cars/models.js';
-import { newFrame, HALF_W } from './track.js';
+import { newFrame, HALF_W, LANES, ROAD_SCALE, SC_OFF, SC_SPLIT } from './track.js';
 import { Particles, SkidMarks, Trail, makeFlames, updateFlames, FLAME_COLORS } from './effects.js';
 import { input } from './input.js';
 import { audio } from '../audio/audio.js';
@@ -10,7 +10,10 @@ import { CARS, upgradedStats } from '../data.js';
 const TAU = Math.PI * 2;
 const GRAV = 26;
 const AI_NAMES = ['VIPER', 'NOVA', 'KAIROS', 'BLAZE', 'ONYX', 'ZEPHYR', 'RIOT', 'MAKO', 'JINX', 'SOLARIS'];
-const LANES = [-8.25, -2.75, 2.75, 8.25];
+// Cars really move at SPEED_SCALE of their stat speed (so the world stays readable at speed);
+// the HUD shows arcade km/h (real speed / SPEED_SCALE), like Asphalt does.
+export const SPEED_SCALE = 0.72;
+const KMH = 3.6 / SPEED_SCALE;
 const TRAFFIC_COLORS = ['#d8dde4', '#1c1f26', '#7a0b18', '#1d3f8a', '#c9a227', '#3a3d44', '#2f6b3a', '#e6e6e6', '#5a2a7a', '#a05020'];
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -24,8 +27,8 @@ class Racer {
     this.isPlayer = isPlayer;
     const st = upgradedStats(def, up);
     this.stats = st;
-    this.vmax = st.top / 3.6;
-    this.acc = 7 + st.accel * 0.13;
+    this.vmax = (st.top / 3.6) * SPEED_SCALE;
+    this.acc = (7 + st.accel * 0.13) * 0.8;
     this.turn = 1.25 + st.handling * 0.011;
     this.grip = 0.24 - st.handling * 0.0012;
     this.nBoost = 1.1 + st.nitro * 0.0008;
@@ -112,7 +115,7 @@ export class Race {
         r.skill = opts.skill * (0.91 + i * 0.025); // spread the field: slowest ~0.91, fastest ~1.01
         const capTop = CLASS_TOP[opts.eventCls || pdef.cls] * 1.06;
         if (def.top > capTop) r.skill *= capTop / def.top;
-        r.lane = LANES[i % 4] * 0.8;
+        r.lane = LANES[(i * 2 + 1) % LANES.length] * 0.85;
         this.racers.push(r);
       }
     }
@@ -128,7 +131,7 @@ export class Race {
       if (!r) return;
       const row = Math.floor(k / 2);
       r.s = L - 14 - row * 11;
-      r.x = k % 2 === 0 ? -4.4 : 4.4;
+      r.x = k % 2 === 0 ? -8 : 8;
       if (this.mode !== 'race') r.x = 0;
       r.sMainLast = r.s;
       r.laps = -1;
@@ -158,7 +161,7 @@ export class Race {
 
     // traffic
     this.traffic = [];
-    const nT = opts.mode === 'tt' ? 13 : 20;
+    const nT = opts.mode === 'tt' ? 18 : 30;
     for (let i = 0; i < nT; i++) {
       const t = new TrafficCar(this);
       this.traffic.push(t);
@@ -219,13 +222,13 @@ export class Race {
     for (let tries = 0; tries < 12; tries++) {
       const ahead = initial ? 120 + Math.random() * 900 : 380 + Math.random() * 420;
       const s = (p.sMain + ahead) % L;
-      const lane = LANES[(Math.random() * 4) | 0];
+      const lane = LANES[(Math.random() * LANES.length) | 0];
       let ok = true;
       for (const o of this.traffic) if (o !== t && !o.wreck && Math.abs(this.dS(o.s, s, 0)) < 30 && Math.abs(o.x - lane) < 3) ok = false;
       for (const r of this.racers) if (Math.abs(this.dS(r.sMain, s, 0)) < 40) ok = false;
       for (const ob of this.track.obstacles) if (Math.abs(this.dS(ob.s, s, 0)) < 25) ok = false;
       if (!ok) continue;
-      t.s = s; t.lane = lane; t.x = lane; t.v = 16 + Math.random() * 14; t.wreck = 0; t.rel = {};
+      t.s = s; t.lane = lane; t.x = lane; t.v = (16 + Math.random() * 14) * 0.85; t.wreck = 0; t.rel = {};
       t.mesh.visible = true;
       t.mesh.rotation.set(0, 0, 0);
       return;
@@ -450,10 +453,10 @@ export class Race {
     if (r.path === 0) {
       for (const sc of T.shortcuts) {
         const d0 = this.dS(sOld, sc.sA, 0), d1 = this.dS(r.s, sc.sA, 0);
-        if (d0 < 0 && d1 >= 0 && sc.side * r.x > 8) {
+        if (d0 < 0 && d1 >= 0 && sc.side * r.x > SC_SPLIT) {
           r.path = sc.id;
           r.s = d1;
-          r.x = r.x - sc.side * 13;
+          r.x = r.x - sc.side * SC_OFF;
           r.skidLast = null;
           if (r.isPlayer) this.app.hud.callout('SHORTCUT', '#ff8a1a', '');
           break;
@@ -465,7 +468,7 @@ export class Race {
       if (r.s >= sc.len) {
         r.path = 0;
         r.s = T.main.wrap(sc.sB + (r.s - sc.len));
-        r.x = r.x + sc.side * 13;
+        r.x = r.x + sc.side * SC_OFF;
         r.skidLast = null;
       }
     }
@@ -490,7 +493,7 @@ export class Race {
             r.rollV = (TAU / T_air) * (r.x > 0 ? 1 : -1);
             r.roll = 0;
           }
-        } else if (r.v > 30) {
+        } else if (r.v > 22) {
           // crest: if the road falls away faster than gravity can follow, the car takes off
           const ahead = po.sample(r.s + 4, this._gf2 || (this._gf2 = newFrame())).tan.y;
           const kv = (ahead - slope) / 4;
@@ -580,14 +583,14 @@ export class Race {
     const vCorner = k > 0.004 ? (2.0 + 0.4 * r.skill) / k : Infinity;
     r.aiSpeed = Math.min(r.skill * rubber, vCorner / r.vmax);
     // shortcut decision (each racer rolls once per shortcut approach)
-    let target = r.lane + Math.sin(t * 0.25 + r.phase) * 2.5;
+    let target = r.lane + Math.sin(t * 0.25 + r.phase) * 2.5 * ROAD_SCALE;
     if (r.path === 0) {
       r.scChoice ||= {};
       for (const sc of T.shortcuts) {
         const toA = this.dS(sc.sA, r.s, 0);
         if (toA > 0 && toA < 170) {
           if (r.scChoice[sc.id] === undefined) r.scChoice[sc.id] = Math.random() < 0.5;
-          if (r.scChoice[sc.id]) target = sc.side * 10.5;
+          if (r.scChoice[sc.id]) target = sc.side * (SC_SPLIT + 6);
         } else r.scChoice[sc.id] = undefined;
       }
     }
@@ -638,7 +641,7 @@ export class Race {
   respawn(r) {
     r.wreck = 0;
     r.mesh.rotation.set(0, 0, 0);
-    r.x = clamp(r.x, -6, 6);
+    r.x = clamp(r.x, -6 * ROAD_SCALE, 6 * ROAD_SCALE);
     r.h = 0; r.y = 0; r.vy = 0; r.air = false; r.roll = 0; r.rollV = 0; r.onRamp = null; r.drift = 0;
     r.v = r.vmax * (r.isPlayer ? 0.6 : 0.45);
     if (r.isPlayer) { this.app.hud.callout('BACK IN!', '#19f0ff', ''); this.flash = 0.25; }
@@ -729,7 +732,7 @@ export class Race {
         const fwd = new THREE.Vector3(Math.sin(r.mesh.rotation.y), 0, Math.cos(r.mesh.rotation.y));
         const boosted = r.nitroMode === 'shock' || r.nitroMode === 'perfect';
         // consistent rule for every car: a dead-centre rear-end at 150+ km/h closing speed is a wreck
-        if (r.isPlayer && !boosted && Math.abs(dx) < 0.9 && relV > 42 && ds > 0) {
+        if (r.isPlayer && !boosted && Math.abs(dx) < 0.9 && relV > 42 * SPEED_SCALE && ds > 0) {
           // head-on into the back of traffic: wreck
           this.wreckRacer(r, fwd, 2);
           this.startWreck(t, t.mesh, fwd.clone().multiplyScalar(relV * 0.5).add(new THREE.Vector3(0, 6, 0)), new THREE.Vector3(3, 2, 4), 3);
@@ -759,7 +762,7 @@ export class Race {
         const ds = this.dS(ob.s, r.s, 0), dx = ob.x - r.x;
         if (Math.abs(ds) > (r.ud.length + ob.len) / 2 - 0.2 || Math.abs(dx) > 0.98 + ob.hw) continue;
         const fwd = new THREE.Vector3(Math.sin(r.mesh.rotation.y), 0, Math.cos(r.mesh.rotation.y));
-        if (r.isPlayer && r.nitroMode !== 'shock' && Math.abs(dx) < 1.1 && r.v > 45 && ds > 0) {
+        if (r.isPlayer && r.nitroMode !== 'shock' && Math.abs(dx) < 1.1 && r.v > 45 * SPEED_SCALE && ds > 0) {
           this.wreckRacer(r, fwd, 2);
           audio.crash(1.2);
           this.cam.shake = 0.9;
@@ -812,7 +815,7 @@ export class Race {
       let time = r.finished ? r.finishTime : 0;
       if (!r.finished) {
         const remain = this.lapsTotal * L - r.prog;
-        const avg = Math.max(30, r.vmax * (r.skill || 1) * 0.82);
+        const avg = Math.max(22, r.vmax * (r.skill || 1) * 0.82);
         time = this.raceTime + remain / avg;
       }
       return { name: r.name, car: r.def.name, cls: r.def.badge, time, isPlayer: r.isPlayer };
@@ -847,7 +850,7 @@ export class Race {
       // debug: simple lane-keeping controller for automated tests
       let tx = this.autopilotX || 0;
       if (p.path === 0) {
-        if (this.autoShortcut) for (const sc of this.track.shortcuts) { const d = this.dS(sc.sA, p.s, 0); if (d > 0 && d < 200) tx = sc.side * 10.5; }
+        if (this.autoShortcut) for (const sc of this.track.shortcuts) { const d = this.dS(sc.sA, p.s, 0); if (d > 0 && d < 200) tx = sc.side * (SC_SPLIT + 6); }
         for (const ob of this.track.obstacles) { const d = this.dS(ob.s, p.s, 0); if (d > -3 && d < 70 && Math.abs(tx - ob.x) < 3.2) tx = ob.x + (ob.x > 0 ? -3.6 : 3.6); }
       }
       const push = p.fr.kappa * p.v * p.v * p.grip;
@@ -892,7 +895,7 @@ export class Race {
       }
       this.collisions();
       this.updateTraffic(dt);
-      this.topSpeed = Math.max(this.topSpeed || 0, p.v * 3.6);
+      this.topSpeed = Math.max(this.topSpeed || 0, p.v * KMH);
       // combo decay
       if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.mult = 1; }
       // positions
@@ -918,7 +921,7 @@ export class Race {
     this.updateVisuals(dt, rdt);
     this.updateCamera(rdt);
     this.updateHud();
-    audio.updateEngine(p.rpm, this.phase === 'countdown' ? input.throttle : ctrl.throttle, p.v * 3.6, p.drift ? 1 : 0, !!p.nitroMode);
+    audio.updateEngine(p.rpm, this.phase === 'countdown' ? input.throttle : ctrl.throttle, p.v * KMH, p.drift ? 1 : 0, !!p.nitroMode);
   }
 
   stepFinishedPlayer(r, dt, ctrl) {
@@ -1010,11 +1013,11 @@ export class Race {
   updateCamera(dt, snap = false) {
     const cam = this.camera, C = this.cam, p = this.player, m = p.mesh;
     const f = p.fr;
-    const vk = p.v / 100;
+    const vk = (p.v * KMH) / 360;
     const nk = p.nitroMode === 'shock' ? 1.6 : p.nitroMode === 'perfect' ? 1.25 : p.nitroMode ? 1 : 0;
     C.kick = damp(C.kick, nk, nk > C.kick ? 6 : 2.5, dt);
     C.shake = Math.max(0, C.shake - dt * 1.4);
-    const shake = C.shake + (p.nitroMode ? 0.03 + nk * 0.025 : 0) + (vk > 0.8 ? (vk - 0.8) * 0.05 : 0);
+    const shake = C.shake + (p.nitroMode ? 0.012 + nk * 0.01 : 0);
     const sh = new THREE.Vector3((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
 
     // crash cam
@@ -1067,7 +1070,7 @@ export class Race {
       p.ud.body.getWorldQuaternion(q);
       cam.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI));
       cam.rotateX(-0.04);
-      C.fov = damp(C.fov, 74 + vk * 8 + C.kick * 10, 5, dt);
+      C.fov = damp(C.fov, 74 + vk * 6 + C.kick * 6, 5, dt);
       cam.fov = C.fov;
       cam.near = 0.05;
       cam.updateProjectionMatrix();
@@ -1093,7 +1096,7 @@ export class Race {
     const look = tgt.clone().addScaledVector(fwd, close ? 9 : 6);
     look.y += close ? 0.9 : 1.1;
     cam.lookAt(look);
-    C.fov = damp(C.fov, (close ? 66 : 62) + vk * 14 + C.kick * 11, 4, dt);
+    C.fov = damp(C.fov, (close ? 66 : 62) + vk * 10 + C.kick * 7, 4, dt);
     cam.fov = C.fov;
     cam.updateProjectionMatrix();
   }
@@ -1112,7 +1115,7 @@ export class Race {
     g.fillStyle = '#ffffff';
     g.font = 'italic 900 52px Saira, Arial, sans-serif';
     g.textAlign = 'center';
-    g.fillText(Math.round(p.v * 3.6), 128, 88);
+    g.fillText(Math.round(p.v * KMH), 128, 88);
     g.font = '800 14px Saira, Arial, sans-serif';
     g.fillStyle = '#19f0ff';
     g.fillText('KM/H', 128, 106);
@@ -1135,22 +1138,22 @@ export class Race {
     let window = null;
     if (p.nitroMode === 'normal' && p.nitroT < 0.85) window = { t: p.nitroT / 0.85, a: 0.45 / 0.85, b: 0.75 / 0.85 };
     H.update({
-      speed: Math.round(p.v * 3.6), gear: p.gear, nitro: p.nitro, mode: p.nitroMode, window,
+      speed: Math.round(p.v * KMH), gear: p.gear, nitro: p.nitro, mode: p.nitroMode, window,
       pos: this.playerPos, of: this.racers.length, lap, laps: this.lapsTotal, time: this.raceTime,
       score: this.score, mult: this.mult, tt: this.mode === 'tt' ? this.targetTime : 0,
       best: Math.min(this.bestLap || Infinity, this.opts.bestLap || Infinity) === Infinity ? 0 : Math.min(this.bestLap || Infinity, this.opts.bestLap || Infinity),
-      maxKmh: this.gaugeMax || (this.gaugeMax = Math.ceil((p.vmax * (p.nBoost + 0.12) * 3.6) / 50) * 50),
+      maxKmh: this.gaugeMax || (this.gaugeMax = Math.ceil((p.vmax * (p.nBoost + 0.12) * KMH) / 50) * 50),
       rpmK: Math.min(1, p.rpm / p.def.redline),
     });
     // post fx parameters
     const nk = this.cam.kick;
-    const vk = clamp((p.v - 50) / 70, 0, 1);
+    const vk = clamp((p.v / SPEED_SCALE - 50) / 70, 0, 1);
     const fx = this.app.fx;
-    fx.blur = vk * 0.018 + nk * 0.03;
-    fx.ca = nk * 0.004 + vk * 0.001;
+    fx.blur = vk * 0.004 + nk * 0.01; // light: world stays readable at speed
+    fx.ca = nk * 0.0012;
     fx.tintAmt = nk * 0.2;
     fx.tint = p.nitroMode ? FLAME_COLORS[p.nitroMode] : 0x19f0ff;
-    fx.lines = nk * 0.9 + vk * 0.25;
+    fx.lines = nk * 0.45 + vk * 0.08;
     this.flash = Math.max(0, this.flash - 0.03);
     fx.flash = this.flash;
     if (this.camMode === 2 && this.dashFrame++ % 3 === 0) this.drawDash();

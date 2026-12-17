@@ -63,14 +63,14 @@ export function rating(s) {
 export const EVENTS = [
   { id: 'e1', name: 'Street Debut', mode: 'race', track: 'metro', laps: 1, cls: 'D', skill: 0.8, credits: 2500, bp: { toro: 2 } },
   { id: 'e2', name: 'Night Shift', mode: 'tt', track: 'metro', laps: 1, cls: 'D', credits: 2200, bp: { toro: 1 } },
-  { id: 'e3', name: 'Harbor Run', mode: 'race', track: 'harbor', laps: 2, cls: 'D', skill: 0.85, credits: 3500, bp: { toro: 1, rossa: 2 } },
-  { id: 'e4', name: 'Neon Rush', mode: 'race', track: 'metro', laps: 2, cls: 'D', skill: 0.88, credits: 4200, bp: { rossa: 3 } },
-  { id: 'e5', name: 'Bull Charge', mode: 'race', track: 'harbor', laps: 2, cls: 'B', skill: 0.88, credits: 6000, bp: { spectre: 2 } },
+  { id: 'e3', name: 'Harbor Run', mode: 'race', track: 'harbor', laps: 1, cls: 'D', skill: 0.85, credits: 3500, bp: { toro: 1, rossa: 2 } },
+  { id: 'e4', name: 'Neon Rush', mode: 'race', track: 'metro', laps: 1, cls: 'D', skill: 0.88, credits: 4200, bp: { rossa: 3 } },
+  { id: 'e5', name: 'Bull Charge', mode: 'race', track: 'harbor', laps: 1, cls: 'B', skill: 0.88, credits: 6000, bp: { spectre: 2 } },
   { id: 'e6', name: 'Sunset Sprint', mode: 'tt', track: 'harbor', laps: 1, cls: 'B', credits: 5500, bp: { spectre: 2 } },
-  { id: 'e7', name: 'Supercar Clash', mode: 'race', track: 'metro', laps: 3, cls: 'B', skill: 0.92, credits: 8000, bp: { spectre: 2, lumiere: 2 } },
-  { id: 'e8', name: 'Apex Predator', mode: 'race', track: 'harbor', laps: 2, cls: 'A', skill: 0.93, credits: 11000, bp: { lumiere: 2 } },
-  { id: 'e9', name: 'Hyper Clock', mode: 'tt', track: 'metro', laps: 2, cls: 'A', credits: 12000, bp: { lumiere: 2 } },
-  { id: 'e10', name: 'Crown of Neon', mode: 'race', track: 'metro', laps: 3, cls: 'S', skill: 0.97, credits: 25000, bp: { lumiere: 2 } },
+  { id: 'e7', name: 'Supercar Clash', mode: 'race', track: 'metro', laps: 2, cls: 'B', skill: 0.92, credits: 8000, bp: { spectre: 2, lumiere: 2 } },
+  { id: 'e8', name: 'Apex Predator', mode: 'race', track: 'harbor', laps: 1, cls: 'A', skill: 0.93, credits: 11000, bp: { lumiere: 2 } },
+  { id: 'e9', name: 'Hyper Clock', mode: 'tt', track: 'metro', laps: 1, cls: 'A', credits: 12000, bp: { lumiere: 2 } },
+  { id: 'e10', name: 'Crown of Neon', mode: 'race', track: 'metro', laps: 2, cls: 'S', skill: 0.97, credits: 25000, bp: { lumiere: 2 } },
 ];
 
 export const POSITION_PAY = [1, 0.65, 0.45, 0.3, 0.2, 0.12];
